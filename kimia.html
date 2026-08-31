@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Periodic Table 3D - Accurate Category Colors</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      background-color: #0b0f19;
+      color: #fff;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      overflow: hidden;
+    }
+
+    /* Top HUD Controls */
+    #controls {
+      position: absolute;
+      top: 15px;
+      width: 100%;
+      text-align: center;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .btn-group {
+      display: inline-flex;
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(10px);
+      padding: 6px;
+      border-radius: 30px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+      pointer-events: auto;
+    }
+
+    button {
+      color: rgba(255, 255, 255, 0.8);
+      background: transparent;
+      border: none;
+      padding: 8px 18px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      border-radius: 20px;
+      transition: all 0.3s ease;
+    }
+
+    button:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    button.active {
+      background: #3b82f6;
+      color: #fff;
+      box-shadow: 0 0 15px rgba(59, 130, 246, 0.5);
+    }
+
+    /* 3D Card Element */
+    .element {
+      width: 135px;
+      height: 175px;
+      border-radius: 8px;
+      font-family: inherit;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+      user-select: none;
+      backdrop-filter: blur(4px);
+    }
+
+    .element:hover {
+      transform: scale(1.15);
+      box-shadow: 0px 0px 30px rgba(255, 255, 255, 0.8) !important;
+      z-index: 1000;
+    }
+
+    .element .number {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.9);
+      font-weight: bold;
+    }
+
+    .element .symbol {
+      position: absolute;
+      top: 35px;
+      left: 0;
+      right: 0;
+      font-size: 48px;
+      font-weight: 800;
+      color: #ffffff;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+    }
+
+    .element .name {
+      position: absolute;
+      bottom: 28px;
+      left: 0;
+      right: 0;
+      font-size: 11px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.95);
+      letter-spacing: 0.5px;
+    }
+
+    .element .weight {
+      position: absolute;
+      bottom: 10px;
+      left: 0;
+      right: 0;
+      font-size: 9.5px;
+      color: rgba(255, 255, 255, 0.75);
+    }
+
+    /* Legenda Kategori Warna */
+    #legend {
+      position: absolute;
+      bottom: 15px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(10px);
+      padding: 8px 16px;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      z-index: 10;
+      pointer-events: auto;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: #cbd5e1;
+    }
+
+    .legend-color {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+    }
+
+    /* Modal Pop-Up Detail */
+    #modal {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.8);
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.8);
+      padding: 30px;
+      border-radius: 16px;
+      backdrop-filter: blur(12px);
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.3s ease;
+      text-align: center;
+      min-width: 280px;
+    }
+
+    #modal.show {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    #modal h2 {
+      margin: 0 0 5px 0;
+      font-size: 52px;
+    }
+
+    #modal h3 {
+      margin: 0 0 5px 0;
+      color: #fff;
+    }
+
+    #modal .category-tag {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 15px;
+      font-weight: 700;
+    }
+
+    #modal p {
+      margin: 4px 0;
+      color: #94a3b8;
+      font-size: 13px;
+    }
+
+    #modal .close-btn {
+      margin-top: 20px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #fff;
+      padding: 8px 20px;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    #modal .close-btn:hover {
+      background: #fff;
+      color: #000;
+    }
+  </style>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/renderers/CSS3DRenderer.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/TrackballControls.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tween.js/18.6.4/tween.umd.js"></script>
+</head>
+<body>
+
+  <div id="controls">
+    <div class="btn-group">
+      <button id="table" class="active">Table</button>
+      <button id="sphere">Sphere</button>
+      <button id="helix">Helix</button>
+      <button id="grid">Grid</button>
+    </div>
+  </div>
+
+  <div id="legend"></div>
+
+  <div id="modal">
+    <h2 id="modal-symbol">H</h2>
+    <h3 id="modal-name">Hydrogen</h3>
+    <div id="modal-category" class="category-tag">Nonmetal</div>
+    <p>Nomor Atom: <span id="modal-number">1</span></p>
+    <p>Massa Atom: <span id="modal-weight">1.00794</span> g/mol</p>
+    <button class="close-btn" onclick="closeModal()">Tutup</button>
+  </div>
+
+  <div id="container"></div>
+
+  <script>
+    // Pemetaan Skema Warna Standar Tabel Periodik (Hex Code & Style)
+    const categoryColors = {
+      "nonmetal": { bg: "rgba(34, 197, 94, 0.65)", border: "#22c55e", glow: "rgba(34, 197, 94, 0.4)", label: "Non-logam" },
+      "noble": { bg: "rgba(168, 85, 247, 0.65)", border: "#a855f7", glow: "rgba(168, 85, 247, 0.4)", label: "Gas Mulia" },
+      "alkali": { bg: "rgba(239, 68, 68, 0.65)", border: "#ef4444", glow: "rgba(239, 68, 68, 0.4)", label: "Logam Alkali" },
+      "alkaline": { bg: "rgba(249, 115, 22, 0.65)", border: "#f97316", glow: "rgba(249, 115, 22, 0.4)", label: "Alkali Tanah" },
+      "metalloid": { bg: "rgba(20, 184, 166, 0.65)", border: "#14b8a6", glow: "rgba(20, 184, 166, 0.4)", label: "Metaloid" },
+      "halogen": { bg: "rgba(236, 72, 153, 0.65)", border: "#ec4899", glow: "rgba(236, 72, 153, 0.4)", label: "Halogen" },
+      "post-transition": { bg: "rgba(59, 130, 246, 0.65)", border: "#3b82f6", glow: "rgba(59, 130, 246, 0.4)", label: "Logam Pasca-transisi" },
+      "transition": { bg: "rgba(234, 179, 8, 0.65)", border: "#eab308", glow: "rgba(234, 179, 8, 0.4)", label: "Logam Transisi" },
+      "lanthanide": { bg: "rgba(99, 102, 241, 0.65)", border: "#6366f1", glow: "rgba(99, 102, 241, 0.4)", label: "Lantanida" },
+      "actinide": { bg: "rgba(219, 39, 119, 0.65)", border: "#db2777", glow: "rgba(219, 39, 119, 0.4)", label: "Aktinida" }
+    };
+
+    // Data Unsur [Simbol, Nama, Massa, Kolom, Baris, Kategori]
+    const tableData = [
+      "H", "Hydrogen", "1.00794", 1, 1, "nonmetal",
+      "He", "Helium", "4.002602", 18, 1, "noble",
+      "Li", "Lithium", "6.941", 1, 2, "alkali",
+      "Be", "Beryllium", "9.012182", 2, 2, "alkaline",
+      "B", "Boron", "10.811", 13, 2, "metalloid",
+      "C", "Carbon", "12.0107", 14, 2, "nonmetal",
+      "N", "Nitrogen", "14.0067", 15, 2, "nonmetal",
+      "O", "Oxygen", "15.9994", 16, 2, "nonmetal",
+      "F", "Fluorine", "18.9984032", 17, 2, "halogen",
+      "Ne", "Neon", "20.1797", 18, 2, "noble",
+      "Na", "Sodium", "22.98976928", 1, 3, "alkali",
+      "Mg", "Magnesium", "24.3050", 2, 3, "alkaline",
+      "Al", "Aluminium", "26.9815386", 13, 3, "post-transition",
+      "Si", "Silicon", "28.0855", 14, 3, "metalloid",
+      "P", "Phosphorus", "30.973762", 15, 3, "nonmetal",
+      "S", "Sulfur", "32.065", 16, 3, "nonmetal",
+      "Cl", "Chlorine", "35.453", 17, 3, "halogen",
+      "Ar", "Argon", "39.948", 18, 3, "noble",
+      "K", "Potassium", "39.0983", 1, 4, "alkali",
+      "Ca", "Calcium", "40.078", 2, 4, "alkaline",
+      "Sc", "Scandium", "44.955912", 3, 4, "transition",
+      "Ti", "Titanium", "47.867", 4, 4, "transition",
+      "V", "Vanadium", "50.9415", 5, 4, "transition",
+      "Cr", "Chromium", "51.9961", 6, 4, "transition",
+      "Mn", "Manganese", "54.938045", 7, 4, "transition",
+      "Fe", "Iron", "55.845", 8, 4, "transition",
+      "Co", "Cobalt", "58.933195", 9, 4, "transition",
+      "Ni", "Nickel", "58.6934", 10, 4, "transition",
+      "Cu", "Copper", "63.546", 11, 4, "transition",
+      "Zn", "Zinc", "65.38", 12, 4, "transition",
+      "Ga", "Gallium", "69.723", 13, 4, "post-transition",
+      "Ge", "Germanium", "72.63", 14, 4, "metalloid",
+      "As", "Arsenic", "74.9216", 15, 4, "metalloid",
+      "Se", "Selenium", "78.96", 16, 4, "nonmetal",
+      "Br", "Bromine", "79.904", 17, 4, "halogen",
+      "Kr", "Krypton", "83.798", 18, 4, "noble",
+      "Rb", "Rubidium", "85.4678", 1, 5, "alkali",
+      "Sr", "Strontium", "87.62", 2, 5, "alkaline",
+      "Y", "Yttrium", "88.90585", 3, 5, "transition",
+      "Zr", "Zirconium", "91.224", 4, 5, "transition",
+      "Nb", "Niobium", "92.90638", 5, 5, "transition",
+      "Mo", "Molybdenum", "95.96", 6, 5, "transition",
+      "Tc", "Technetium", "(98)", 7, 5, "transition",
+      "Ru", "Ruthenium", "101.07", 8, 5, "transition",
+      "Rh", "Rhodium", "102.9055", 9, 5, "transition",
+      "Pd", "Palladium", "106.42", 10, 5, "transition",
+      "Ag", "Silver", "107.8682", 11, 5, "transition",
+      "Cd", "Cadmium", "112.411", 12, 5, "transition",
+      "In", "Indium", "114.818", 13, 5, "post-transition",
+      "Sn", "Tin", "118.71", 14, 5, "post-transition",
+      "Sb", "Antimony", "121.76", 15, 5, "metalloid",
+      "Te", "Tellurium", "127.6", 16, 5, "metalloid",
+      "I", "Iodine", "126.90447", 17, 5, "halogen",
+      "Xe", "Xenon", "131.293", 18, 5, "noble",
+      "Cs", "Caesium", "132.9054519", 1, 6, "alkali",
+      "Ba", "Barium", "137.327", 2, 6, "alkaline",
+      "La", "Lanthanum", "138.90547", 4, 9, "lanthanide",
+      "Ce", "Cerium", "140.116", 5, 9, "lanthanide",
+      "Pr", "Praseodymium", "140.90765", 6, 9, "lanthanide",
+      "Nd", "Neodymium", "144.242", 7, 9, "lanthanide",
+      "Pm", "Promethium", "(145)", 8, 9, "lanthanide",
+      "Sm", "Samarium", "150.36", 9, 9, "lanthanide",
+      "Eu", "Europium", "151.964", 10, 9, "lanthanide",
+      "Gd", "Gadolinium", "157.25", 11, 9, "lanthanide",
+      "Tb", "Terbium", "158.92535", 12, 9, "lanthanide",
+      "Dy", "Dysprosium", "162.500", 13, 9, "lanthanide",
+      "Ho", "Holmium", "164.93032", 14, 9, "lanthanide",
+      "Er", "Erbium", "167.259", 15, 9, "lanthanide",
+      "Tm", "Thulium", "168.93421", 16, 9, "lanthanide",
+      "Yb", "Ytterbium", "173.054", 17, 9, "lanthanide",
+      "Lu", "Lutetium", "174.9668", 18, 9, "lanthanide",
+      "Hf", "Hafnium", "178.49", 4, 6, "transition",
+      "Ta", "Tantalum", "180.94788", 5, 6, "transition",
+      "W", "Tungsten", "183.84", 6, 6, "transition",
+      "Re", "Rhenium", "186.207", 7, 6, "transition",
+      "Os", "Osmium", "190.23", 8, 6, "transition",
+      "Ir", "Iridium", "192.217", 9, 6, "transition",
+      "Pt", "Platinum", "195.084", 10, 6, "transition",
+      "Au", "Gold", "196.966569", 11, 6, "transition",
+      "Hg", "Mercury", "200.59", 12, 6, "transition",
+      "Tl", "Thallium", "204.3833", 13, 6, "post-transition",
+      "Pb", "Lead", "207.2", 14, 6, "post-transition",
+      "Bi", "Bismuth", "208.98040", 15, 6, "post-transition",
+      "Po", "Polonium", "(209)", 16, 6, "post-transition",
+      "At", "Astatine", "(210)", 17, 6, "halogen",
+      "Rn", "Radon", "(222)", 18, 6, "noble",
+      "Fr", "Francium", "(223)", 1, 7, "alkali",
+      "Ra", "Radium", "(226)", 2, 7, "alkaline",
+      "Ac", "Actinium", "(227)", 4, 10, "actinide",
+      "Th", "Thorium", "232.03806", 5, 10, "actinide",
+      "Pa", "Protactinium", "231.03588", 6, 10, "actinide",
+      "U", "Uranium", "238.02891", 7, 10, "actinide",
+      "Np", "Neptunium", "(237)", 8, 10, "actinide",
+      "Pu", "Plutonium", "(244)", 9, 10, "actinide",
+      "Am", "Americium", "(243)", 10, 10, "actinide",
+      "Cm", "Curium", "(247)", 11, 10, "actinide",
+      "Bk", "Berkelium", "(247)", 12, 10, "actinide",
+      "Cf", "Californium", "(251)", 13, 10, "actinide",
+      "Es", "Einsteinium", "(252)", 14, 10, "actinide",
+      "Fm", "Fermium", "(257)", 15, 10, "actinide",
+      "Md", "Mendelevium", "(258)", 16, 10, "actinide",
+      "No", "Nobelium", "(259)", 17, 10, "actinide",
+      "Lr", "Lawrencium", "(262)", 18, 10, "actinide",
+      "Rf", "Rutherfordium", "(267)", 4, 7, "transition",
+      "Db", "Dubnium", "(268)", 5, 7, "transition",
+      "Sg", "Seaborgium", "(269)", 6, 7, "transition",
+      "Bh", "Bohrium", "(270)", 7, 7, "transition",
+      "Hs", "Hassium", "(269)", 8, 7, "transition",
+      "Mt", "Meitnerium", "(278)", 9, 7, "transition",
+      "Ds", "Darmstadtium", "(281)", 10, 7, "transition",
+      "Rg", "Roentgenium", "(282)", 11, 7, "transition",
+      "Cn", "Copernicium", "(285)", 12, 7, "transition",
+      "Nh", "Nihonium", "(286)", 13, 7, "post-transition",
+      "Fl", "Flerovium", "(289)", 14, 7, "post-transition",
+      "Mc", "Moscovium", "(290)", 15, 7, "post-transition",
+      "Lv", "Livermorium", "(293)", 16, 7, "post-transition",
+      "Ts", "Tennessine", "(294)", 17, 7, "halogen",
+      "Og", "Oganesson", "(294)", 18, 7, "noble"
+    ];
+
+    let camera, scene, renderer, controls;
+    const objects = [];
+    const targets = { table: [], sphere: [], helix: [], grid: [] };
+
+    init();
+    animate();
+    renderLegend();
+
+    function init() {
+      camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 1, 10000);
+      camera.position.z = 3000;
+
+      scene = new THREE.Scene();
+
+      // Inisialisasi Objek kartu berdasarkan Kategori Warna
+      for (let i = 0; i < tableData.length; i += 6) {
+        const itemNumber = (i / 6) + 1;
+        const symbolText = tableData[i];
+        const nameText = tableData[i + 1];
+        const weightText = tableData[i + 2];
+        const categoryKey = tableData[i + 5];
+
+        const catStyle = categoryColors[categoryKey] || { bg: "rgba(100, 116, 139, 0.65)", border: "#64748b", glow: "rgba(100, 116, 139, 0.4)", label: "Unsur" };
+
+        const element = document.createElement('div');
+        element.className = 'element';
+        element.style.backgroundColor = catStyle.bg;
+        element.style.border = `1px solid ${catStyle.border}`;
+        element.style.boxShadow = `0px 0px 15px ${catStyle.glow}`;
+
+        const number = document.createElement('div');
+        number.className = 'number';
+        number.textContent = itemNumber;
+        element.appendChild(number);
+
+        const symbol = document.createElement('div');
+        symbol.className = 'symbol';
+        symbol.textContent = symbolText;
+        element.appendChild(symbol);
+
+        const name = document.createElement('div');
+        name.className = 'name';
+        name.textContent = nameText;
+        element.appendChild(name);
+
+        const weight = document.createElement('div');
+        weight.className = 'weight';
+        weight.textContent = weightText;
+        element.appendChild(weight);
+
+        element.addEventListener('click', () => {
+          showModal(symbolText, nameText, itemNumber, weightText, catStyle);
+        });
+
+        const objectCSS = new THREE.CSS3DObject(element);
+        objectCSS.position.x = Math.random() * 4000 - 2000;
+        objectCSS.position.y = Math.random() * 4000 - 2000;
+        objectCSS.position.z = Math.random() * 4000 - 2000;
+        scene.add(objectCSS);
+        objects.push(objectCSS);
+
+        // Layout Table Position
+        const objectTable = new THREE.Object3D();
+        objectTable.position.x = (tableData[i + 3] * 150) - 1420;
+        objectTable.position.y = - (tableData[i + 4] * 190) + 1050;
+        targets.table.push(objectTable);
+      }
+
+      // Layout Sphere
+      const vectorSphere = new THREE.Vector3();
+      for (let i = 0; i < objects.length; i++) {
+        const phi = Math.acos(-1 + (2 * i) / objects.length);
+        const theta = Math.sqrt(objects.length * Math.PI) * phi;
+        const object = new THREE.Object3D();
+        object.position.setFromSphericalCoords(850, phi, theta);
+        vectorSphere.copy(object.position).multiplyScalar(2);
+        object.lookAt(vectorSphere);
+        targets.sphere.push(object);
+      }
+
+      // Layout Helix
+      const vectorHelix = new THREE.Vector3();
+      for (let i = 0; i < objects.length; i++) {
+        const theta = i * 0.175 + Math.PI;
+        const y = - (i * 8) + 450;
+        const object = new THREE.Object3D();
+        object.position.setFromCylindricalCoords(950, theta, y);
+        vectorHelix.x = object.position.x * 2;
+        vectorHelix.y = object.position.y;
+        vectorHelix.z = object.position.z * 2;
+        object.lookAt(vectorHelix);
+        targets.helix.push(object);
+      }
+
+      // Layout Grid
+      for (let i = 0; i < objects.length; i++) {
+        const object = new THREE.Object3D();
+        object.position.x = ((i % 5) * 360) - 720;
+        object.position.y = (- (Math.floor(i / 5) % 5) * 360) + 720;
+        object.position.z = (Math.floor(i / 25)) * 800 - 2000;
+        targets.grid.push(object);
+      }
+
+      // Render Setup
+      renderer = new THREE.CSS3DRenderer();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      document.getElementById('container').appendChild(renderer.domElement);
+
+      controls = new THREE.TrackballControls(camera, renderer.domElement);
+      controls.minDistance = 500;
+      controls.maxDistance = 6000;
+      controls.addEventListener('change', render);
+
+      setupButton('table', targets.table);
+      setupButton('sphere', targets.sphere);
+      setupButton('helix', targets.helix);
+      setupButton('grid', targets.grid);
+
+      transform(targets.table, 2000);
+      window.addEventListener('resize', onWindowResize);
+    }
+
+    function renderLegend() {
+      const legendContainer = document.getElementById('legend');
+      Object.keys(categoryColors).forEach(key => {
+        const cat = categoryColors[key];
+        const item = document.createElement('div');
+        item.className = 'legend-item';
+        item.innerHTML = `<div class="legend-color" style="background:${cat.border};"></div> ${cat.label}`;
+        legendContainer.appendChild(item);
+      });
+    }
+
+    function setupButton(id, targetLayout) {
+      const button = document.getElementById(id);
+      button.addEventListener('click', function () {
+        document.querySelectorAll('.btn-group button').forEach(btn => btn.classList.remove('active'));
+        this.classList.add('active');
+        transform(targetLayout, 2000);
+      });
+    }
+
+    function transform(targetsLayout, duration) {
+      TWEEN.removeAll();
+      for (let i = 0; i < objects.length; i++) {
+        const object = objects[i];
+        const target = targetsLayout[i];
+
+        new TWEEN.Tween(object.position)
+          .to({ x: target.position.x, y: target.position.y, z: target.position.z }, Math.random() * duration + duration)
+          .easing(TWEEN.Easing.Cubic.InOut)
+          .start();
+
+        new TWEEN.Tween(object.rotation)
+          .to({ x: target.rotation.x, y: target.rotation.y, z: target.rotation.z }, Math.random() * duration + duration)
+          .easing(TWEEN.Easing.Cubic.InOut)
+          .start();
+      }
+
+      new TWEEN.Tween(this)
+        .to({}, duration * 2)
+        .onUpdate(render)
+        .start();
+    }
+
+    function showModal(symbol, name, number, weight, style) {
+      document.getElementById('modal-symbol').textContent = symbol;
+      document.getElementById('modal-symbol').style.color = style.border;
+      document.getElementById('modal-name').textContent = name;
+      document.getElementById('modal-category').textContent = style.label;
+      document.getElementById('modal-category').style.color = style.border;
+      document.getElementById('modal-number').textContent = number;
+      document.getElementById('modal-weight').textContent = weight;
+      document.getElementById('modal').style.borderColor = style.border;
+      document.getElementById('modal').classList.add('show');
+    }
+
+    function closeModal() {
+      document.getElementById('modal').classList.remove('show');
+    }
+
+    function onWindowResize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      render();
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      TWEEN.update();
+      controls.update();
+    }
+
+    function render() {
+      renderer.render(scene, camera);
+    }
+  </script>
+</body>
+</html>
